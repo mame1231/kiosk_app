@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# ローカル設定ファイル（実際のURLや文言を含むため除外）
+lib/config.dart

@@ -12,9 +12,15 @@ Googleフォームと連携して、タッチ操作で簡単にアンケート�
 
 ## セットアップ
 
-### 1. 設定ファイルを編集
+### 1. 設定ファイルを作成
 
-`lib/config.dart` を開いて、利用環境に合わせて以下を設定してください。
+`lib/config.example.dart` をコピーして `lib/config.dart` を作成し、利用環境に合わせて編集してください。
+
+```bash
+cp lib/config.example.dart lib/config.dart
+```
+
+`lib/config.dart` を開いて以下を設定してください：
 
 ```dart
 // Googleフォームの URL と エントリーID
@@ -29,6 +35,8 @@ const String kWelcomeText = 'ご利用ありがとうございます';
 const String kQuestionText = '本日のサービスはいかがでしたか？';
 // ... など
 ```
+
+> `lib/config.dart` は `.gitignore` に含まれているため、誤ってコミットされる心配はありません。
 
 ### 2. ロゴ画像を配置
 
