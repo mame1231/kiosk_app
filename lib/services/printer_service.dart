@@ -55,7 +55,7 @@ class PrinterService {
     commands.appendBitmapByte(
       byteData: qrBytes,
       bothScale: true,
-      width: 300,
+      width: 400,
       alignment: StarAlignmentPosition.Center,
     );
 
@@ -110,15 +110,29 @@ class PrinterService {
   }
 
   static Future<Uint8List> _generateQrBytes(String data) async {
+    const double qrSize = 420;
+    const double padding = 24;
+
     final painter = QrPainter(
       data: data,
       version: QrVersions.auto,
-      errorCorrectionLevel: QrErrorCorrectLevel.Q,
+      errorCorrectionLevel: QrErrorCorrectLevel.M,
       gapless: true,
     );
-    final ui.Image image = await painter.toImage(400);
+
+    final ui.Image qrImage = await painter.toImage(qrSize);
+
+    final double totalSize = qrSize + padding * 2;
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    final Canvas canvas = Canvas(recorder);
+    canvas.drawColor(const Color(0xFFFFFFFF), BlendMode.src);
+    canvas.drawImage(qrImage, Offset(padding, padding), Paint());
+
+    final ui.Image paddedImage = await recorder
+        .endRecording()
+        .toImage(totalSize.toInt(), totalSize.toInt());
     final ByteData? byteData =
-        await image.toByteData(format: ui.ImageByteFormat.png);
+        await paddedImage.toByteData(format: ui.ImageByteFormat.png);
     return byteData!.buffer.asUint8List();
   }
 }

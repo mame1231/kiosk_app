@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -42,8 +43,15 @@ class KioskApp extends StatelessWidget {
   }
 }
 
-class TopScreen extends StatelessWidget {
+class TopScreen extends StatefulWidget {
   const TopScreen({super.key});
+
+  @override
+  State<TopScreen> createState() => _TopScreenState();
+}
+
+class _TopScreenState extends State<TopScreen> {
+  bool _navigating = false;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +139,8 @@ class TopScreen extends StatelessWidget {
       elevation: 3,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
-        onTap: () {
+        onTap: _navigating ? null : () {
+          setState(() => _navigating = true);
           final formUrl = buildFormUrl(label);
           Navigator.push(
             context,
@@ -139,7 +148,9 @@ class TopScreen extends StatelessWidget {
               builder: (context) =>
                   CommentConfirmScreen(satisfaction: label, formUrl: formUrl),
             ),
-          );
+          ).whenComplete(() {
+            if (mounted) setState(() => _navigating = false);
+          });
         },
         borderRadius: BorderRadius.circular(16),
         child: Center(
@@ -179,10 +190,19 @@ class CommentConfirmScreen extends StatefulWidget {
 }
 
 class _CommentConfirmScreenState extends State<CommentConfirmScreen> {
+  bool _isPrinting = false;
+  Timer? _inactivityTimer;
+
   @override
   void initState() {
     super.initState();
-    Future.delayed(Duration(seconds: 10), () {
+    _resetTimer();
+  }
+
+  void _resetTimer() {
+    if (_isPrinting) return;
+    _inactivityTimer?.cancel();
+    _inactivityTimer = Timer(Duration(seconds: 5), () {
       if (mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
@@ -190,8 +210,17 @@ class _CommentConfirmScreenState extends State<CommentConfirmScreen> {
   }
 
   @override
+  void dispose() {
+    _inactivityTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GestureDetector(
+      onTap: _resetTimer,
+      behavior: HitTestBehavior.translucent,
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
@@ -210,7 +239,9 @@ class _CommentConfirmScreenState extends State<CommentConfirmScreen> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () async {
+                      onPressed: _isPrinting ? null : () async {
+                        setState(() => _isPrinting = true);
+                        _inactivityTimer?.cancel();
                         final navigator = Navigator.of(context);
                         await PrinterService.printQrReceipt(
                           widget.satisfaction,
@@ -243,6 +274,7 @@ class _CommentConfirmScreenState extends State<CommentConfirmScreen> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () async {
+                        _inactivityTimer?.cancel();
                         final navigator = Navigator.of(context);
                         submitFormSilently(widget.satisfaction);
                         navigator.pushReplacement(
@@ -273,6 +305,7 @@ class _CommentConfirmScreenState extends State<CommentConfirmScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }
